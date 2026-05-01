@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScholarPath — Find Your Scholarship</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --card: #161f33;
+    --border: #1e2d47;
+    --accent: #3b82f6;
+    --accent2: #06b6d4;
+    --gold: #f59e0b;
+    --green: #10b981;
+    --text: #f1f5f9;
+    --muted: #64748b;
+    --soft: #94a3b8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow blobs */
+  .blob1, .blob2 {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(100px);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.25;
+  }
+  .blob1 { width: 500px; height: 500px; background: #3b82f6; top: -150px; right: -100px; animation: float1 8s ease-in-out infinite; }
+  .blob2 { width: 400px; height: 400px; background: #06b6d4; bottom: -100px; left: -100px; animation: float2 10s ease-in-out infinite; }
+
+  @keyframes float1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-30px,30px)} }
+  @keyframes float2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(30px,-20px)} }
+
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 40px;
+    background: rgba(10,15,30,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .nav-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    background: rgba(59,130,246,0.15);
+    color: var(--accent);
+    border: 1px solid rgba(59,130,246,0.3);
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+
+  /* HERO */
+  .hero {
+    position: relative; z-index: 1;
+    text-align: center;
+    padding: 80px 20px 60px;
+  }
+  .hero-tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent2);
+    border: 1px solid rgba(6,182,212,0.3);
+    background: rgba(6,182,212,0.08);
+    padding: 6px 16px;
+    border-radius: 20px;
+    margin-bottom: 24px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .hero h1 {
+    font-size: clamp(2.2rem, 5vw, 4rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -1.5px;
+    margin-bottom: 18px;
+  }
+  .hero h1 .highlight {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p {
+    font-size: 1.05rem;
+    color: var(--soft);
+    max-width: 520px;
+    margin: 0 auto 40px;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  /* STATS */
+  .stats {
+    display: flex; justify-content: center; gap: 40px;
+    margin-bottom: 50px;
+    flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat-num { font-size: 1.8rem; font-weight: 800; color: var(--accent); }
+  .stat-label { font-size: 0.75rem; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  /* FILTER SECTION */
+  .filter-section {
+    position: relative; z-index: 1;
+    max-width: 900px; margin: 0 auto 50px;
+    padding: 0 20px;
+  }
+  .filter-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+  .filter-title {
+    font-size: 0.78rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+  .filter-row {
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+  }
+  .filter-select, .search-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-family: 'Sora', sans-serif;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+    cursor: pointer;
+  }
+  .filter-select:focus, .search-input:focus { border-color: var(--accent); }
+  .search-input { flex: 1; min-width: 200px; }
+  .search-input::placeholder { color: var(--muted); }
+  .filter-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-family: 'Sora', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .filter-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* CATEGORY PILLS */
+  .category-pills {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;
+  }
+  .pill {
+    font-size: 0.75rem;
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--soft);
+    cursor: pointer;
+    font-family: 'Sora', sans-serif;
+    transition: all 0.2s;
+  }
+  .pill:hover, .pill.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(59,130,246,0.1);
+  }
+
+  /* SCHOLARSHIP GRID */
+  .grid-section {
+    position: relative; z-index: 1;
+    max-width: 1100px; margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+  .section-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 24px;
+  }
+  .section-title { font-size: 1rem; font-weight: 600; }
+  .result-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 18px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+    animation: fadeUp 0.4s ease both;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(59,130,246,0.4);
+    box-shadow: 0 8px 32px rgba(59,130,246,0.1);
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-top {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 14px;
+  }
+  .provider-badge {
+    font-size: 0.68rem;
+    font-family: 'DM Mono', monospace;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .gov { background: rgba(16,185,129,0.15); color: var(--green); border: 1px solid rgba(16,185,129,0.2); }
+  .ngo { background: rgba(245,158,11,0.15); color: var(--gold); border: 1px solid rgba(245,158,11,0.2); }
+  .pvt { background: rgba(59,130,246,0.15); color: var(--accent); border: 1px solid rgba(59,130,246,0.2); }
+
+  .amount {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--green);
+  }
+
+  .card-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin-bottom: 10px;
+  }
+
+  .card-meta {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 14px;
+  }
+  .meta-tag {
+    font-size: 0.7rem;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 6px;
+    color: var(--soft);
+  }
+
+  .card-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 14px 0;
+  }
+
+  .card-bottom {
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .deadline {
+    font-size: 0.72rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+  }
+  .deadline span { color: var(--gold); }
+  .apply-btn {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: rgba(59,130,246,0.1);
+    border: 1px solid rgba(59,130,246,0.25);
+    padding: 6px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Sora', sans-serif;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .apply-btn:hover {
+    background: rgba(59,130,246,0.2);
+    border-color: var(--accent);
+  }
+
+  .no-results {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+    grid-column: 1/-1;
+  }
+  .no-results div { font-size: 2rem; margin-bottom: 12px; }
+
+  /* FOOTER */
+  footer {
+    position: relative; z-index: 1;
+    text-align: center;
+    padding: 30px;
+    border-top: 1px solid var(--border);
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="blob1"></div>
+<div class="blob2"></div>
+
+<nav>
+  <div class="logo">Scholar<span>Path</span></div>
+  <div class="nav-badge">DEMO v1.0</div>
+</nav>
+
+<section class="hero">
+  <div class="hero-tag">🎓 India's Scholarship Finder</div>
+  <h1>Find Scholarships<br>You Actually <span class="highlight">Qualify For</span></h1>
+  <p>Stop missing out. Thousands of scholarships go unclaimed every year. We match you to the right ones — instantly.</p>
+  <div class="stats">
+    <div class="stat"><div class="stat-num">50+</div><div class="stat-label">Scholarships Listed</div></div>
+    <div class="stat"><div class="stat-num">₹2Cr+</div><div class="stat-label">Total Available</div></div>
+    <div class="stat"><div class="stat-num">15</div><div class="stat-label">States Covered</div></div>
+  </div>
+</section>
+
+<div class="filter-section">
+  <div class="filter-card">
+    <div class="filter-title">🔍 Filter Scholarships</div>
+    <div class="filter-row">
+      <input class="search-input" type="text" id="searchInput" placeholder="Search by name or keyword..." oninput="applyFilters()">
+      <select class="filter-select" id="categoryFilter" onchange="applyFilters()">
+        <option value="">All Categories</option>
+        <option value="SC/ST">SC / ST</option>
+        <option value="OBC">OBC</option>
+        <option value="General">General</option>
+        <option value="Minority">Minority</option>
+        <option value="All">All Students</option>
+      </select>
+      <select class="filter-select" id="classFilter" onchange="applyFilters()">
+        <option value="">All Classes</option>
+        <option value="Class 10-12">Class 10–12</option>
+        <option value="UG">Undergraduate</option>
+        <option value="PG">Postgraduate</option>
+      </select>
+      <select class="filter-select" id="providerFilter" onchange="applyFilters()">
+        <option value="">All Providers</option>
+        <option value="gov">Government</option>
+        <option value="ngo">NGO</option>
+        <option value="pvt">Private</option>
+      </select>
+    </div>
+    <div class="category-pills" id="pills">
+      <button class="pill active" onclick="setPill(this,'')">All</button>
+      <button class="pill" onclick="setPill(this,'Tamil Nadu')">Tamil Nadu</button>
+      <button class="pill" onclick="setPill(this,'Central')">Central Govt</button>
+      <button class="pill" onclick="setPill(this,'Engineering')">Engineering</button>
+      <button class="pill" onclick="setPill(this,'Merit')">Merit Based</button>
+      <button class="pill" onclick="setPill(this,'Girls')">For Girls</button>
+    </div>
+  </div>
+</div>
+
+<div class="grid-section">
+  <div class="section-header">
+    <div class="section-title">Available Scholarships</div>
+    <div class="result-count" id="resultCount">Showing all</div>
+  </div>
+  <div class="grid" id="scholarshipGrid"></div>
+</div>
+
+<footer>
+  Built with ❤️ to help students find scholarships · ScholarPath Demo v1.0
+</footer>
+
+<script>
+const scholarships = [
+  { id:1, name:"Post Matric Scholarship for SC Students", provider:"gov", category:"SC/ST", level:"Class 10-12", amount:"₹12,000/yr", deadline:"2024-11-30", tags:["Tamil Nadu","SC/ST","Merit"], desc:"Financial aid for SC students pursuing post-matric education in Tamil Nadu.", link:"https://scholarships.gov.in" },
+  { id:2, name:"NSP Central Sector Scheme", provider:"gov", category:"General", level:"UG", amount:"₹10,000/yr", deadline:"2024-10-31", tags:["Central","Merit","All"], desc:"For Class 12 students scoring above 80% pursuing undergraduate courses.", link:"https://scholarships.gov.in" },
+  { id:3, name:"Indira Gandhi Single Girl Child Scholarship", provider:"gov", category:"General", level:"PG", amount:"₹36,200/yr", deadline:"2024-09-30", tags:["Girls","Central","Merit"], desc:"For single girl child pursuing postgraduate degree in any discipline.", link:"https://scholarships.gov.in" },
+  { id:4, name:"Begum Hazrat Mahal National Scholarship", provider:"gov", category:"Minority", level:"Class 10-12", amount:"₹5,000–₹6,000", deadline:"2024-11-15", tags:["Minority","Girls","Central"], desc:"For meritorious girls belonging to minority communities studying in Class 9–12.", link:"https://scholarships.gov.in" },
+  { id:5, name:"Tata Capital Pankh Scholarship", provider:"pvt", category:"All", level:"Class 10-12", amount:"₹12,000/yr", deadline:"2024-10-20", tags:["Merit","Engineering","Private"], desc:"For students from low-income families pursuing Class 11–12 or polytechnic courses.", link:"https://buddy4study.com" },
+  { id:6, name:"Vidyasaarathi Scholarship", provider:"ngo", category:"OBC", level:"UG", amount:"₹20,000/yr", deadline:"2024-12-15", tags:["OBC","Engineering","NGO"], desc:"Merit-cum-means scholarship for OBC students in engineering and technical courses.", link:"https://vidyasaarathi.co.in" },
+  { id:7, name:"Tamil Nadu CM's Scholarship", provider:"gov", category:"All", level:"UG", amount:"₹6,000/yr", deadline:"2024-10-01", tags:["Tamil Nadu","Merit","All"], desc:"Scholarship for Tamil Nadu students pursuing graduation in government colleges.", link:"https://tnscholarship.net" },
+  { id:8, name:"Reliance Foundation Scholarship", provider:"pvt", category:"All", level:"UG", amount:"₹2,00,000", deadline:"2024-11-01", tags:["Merit","Engineering","Private"], desc:"For undergraduate students in STEM or humanities with strong academic record.", link:"https://reliancefoundation.org" },
+  { id:9, name:"Sitaram Jindal Foundation Scholarship", provider:"ngo", category:"All", level:"UG", amount:"₹1,500–₹2,500/mo", deadline:"2024-09-30", tags:["Merit","NGO","All"], desc:"Merit-cum-need scholarship for students pursuing degree courses.", link:"https://sitaramjindalfoundation.org" },
+  { id:10, name:"Pre-Matric Scholarship for OBC Students", provider:"gov", category:"OBC", level:"Class 10-12", amount:"₹4,500/yr", deadline:"2024-10-31", tags:["OBC","Tamil Nadu","Central"], desc:"Scholarship for OBC students in Classes 9 and 10 to reduce dropout rates.", link:"https://scholarships.gov.in" },
+  { id:11, name:"HDFC Badhte Kadam Scholarship", provider:"pvt", category:"All", level:"Class 10-12", amount:"₹18,000/yr", deadline:"2024-11-30", tags:["Merit","Girls","Private"], desc:"For students from low-income backgrounds with minimum 55% marks.", link:"https://buddy4study.com" },
+  { id:12, name:"Inspire Scholarship (DST)", provider:"gov", category:"All", level:"UG", amount:"₹60,000/yr", deadline:"2024-10-15", tags:["Central","Merit","Engineering"], desc:"For students pursuing Basic and Natural Sciences at undergraduate level.", link:"https://online-inspire.gov.in" },
+  { id:13, name:"Mahindra All India Talent Scholarship", provider:"pvt", category:"All", level:"Class 10-12", amount:"₹12,000/yr", deadline:"2024-10-31", tags:["Merit","Engineering","Private"], desc:"For students admitted in polytechnic or ITI courses across India.", link:"https://buddy4study.com" },
+  { id:14, name:"AICTE Pragati Scholarship for Girls", provider:"gov", category:"All", level:"UG", amount:"₹30,000/yr", deadline:"2024-12-01", tags:["Girls","Engineering","Central"], desc:"For girl students pursuing first year technical degree or diploma courses.", link:"https://scholarships.gov.in" },
+  { id:15, name:"Tamil Nadu Adi Dravidar Scholarship", provider:"gov", category:"SC/ST", level:"UG", amount:"₹9,000/yr", deadline:"2024-10-20", tags:["SC/ST","Tamil Nadu","All"], desc:"For SC/ST students from Tamil Nadu pursuing higher education.", link:"https://tnscholarship.net" },
+];
+
+let activePill = '';
+
+function setPill(el, value) {
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  activePill = value;
+  applyFilters();
+}
+
+function applyFilters() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const category = document.getElementById('categoryFilter').value;
+  const level = document.getElementById('classFilter').value;
+  const provider = document.getElementById('providerFilter').value;
+
+  const filtered = scholarships.filter(s => {
+    const matchSearch = !search || s.name.toLowerCase().includes(search) || s.desc.toLowerCase().includes(search);
+    const matchCategory = !category || s.category === category || s.category === 'All';
+    const matchLevel = !level || s.level === level;
+    const matchProvider = !provider || s.provider === provider;
+    const matchPill = !activePill || s.tags.includes(activePill);
+    return matchSearch && matchCategory && matchLevel && matchProvider && matchPill;
+  });
+
+  renderCards(filtered);
+}
+
+function renderCards(data) {
+  const grid = document.getElementById('scholarshipGrid');
+  const count = document.getElementById('resultCount');
+  count.textContent = `Showing ${data.length} scholarship${data.length !== 1 ? 's' : ''}`;
+
+  if (data.length === 0) {
+    grid.innerHTML = `<div class="no-results"><div>🔍</div>No scholarships match your filters.<br>Try adjusting your search.</div>`;
+    return;
+  }
+
+  grid.innerHTML = data.map((s, i) => `
+    <div class="card" style="animation-delay:${i * 0.05}s">
+      <div class="card-top">
+        <span class="provider-badge ${s.provider}">${s.provider === 'gov' ? '🏛 Govt' : s.provider === 'ngo' ? '🤝 NGO' : '🏢 Private'}</span>
+        <span class="amount">${s.amount}</span>
+      </div>
+      <div class="card-title">${s.name}</div>
+      <div class="card-meta">
+        <span class="meta-tag">📚 ${s.level}</span>
+        <span class="meta-tag">👥 ${s.category}</span>
+        ${s.tags.slice(0,2).map(t => `<span class="meta-tag">${t}</span>`).join('')}
+      </div>
+      <div style="font-size:0.78rem;color:var(--soft);line-height:1.5">${s.desc}</div>
+      <div class="card-divider"></div>
+      <div class="card-bottom">
+        <div class="deadline">Deadline: <span>${formatDate(s.deadline)}</span></div>
+        <a class="apply-btn" href="${s.link}" target="_blank">Apply →</a>
+      </div>
+    </div>
+  `).join('');
+}
+
+function formatDate(d) {
+  const date = new Date(d);
+  return date.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+}
+
+renderCards(scholarships);
+</script>
+</body>
+</html>
